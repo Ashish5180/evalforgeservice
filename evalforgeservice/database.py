@@ -45,10 +45,26 @@ class Database:
         return self.session_factory()
 
     def create_tables(self) -> None:
-        """Create every table that does not exist yet."""
+        """Create every table that does not exist yet, and add the
+        runs.base_url column to a database created before it existed
+        (create_all never alters an existing table)."""
+        from sqlalchemy import inspect, text
+
         from .dbmodels import Base
 
         Base.metadata.create_all(bind=self.engine)
+        columns = {
+            column["name"]
+            for column in inspect(self.engine).get_columns("runs")
+        }
+        if "base_url" not in columns:
+            with self.engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "ALTER TABLE runs ADD COLUMN "
+                        "base_url VARCHAR(500)"
+                    )
+                )
 
 
 def get_database(settings: Settings) -> Database:

@@ -75,6 +75,7 @@ class Run(Base):
     name = Column(String(300), nullable=False)
     model = Column(String(200), nullable=False)
     provider = Column(String(50), nullable=False, default="gemini")
+    base_url = Column(String(500), nullable=True)
     suites = Column(JSON, nullable=False, default=list)
     suite_version = Column(String(12), nullable=False)
     task_ids = Column(JSON, nullable=True)

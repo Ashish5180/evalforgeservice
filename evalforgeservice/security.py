@@ -114,7 +114,8 @@ def ensure_admin_key(session, settings) -> str | None:
     )
     if existing is not None:
         return None
-    if settings.admin_api_key:
+    from_env = bool(settings.admin_api_key)
+    if from_env:
         plaintext = settings.admin_api_key
     else:
         plaintext = generate_api_key()
@@ -130,7 +131,10 @@ def ensure_admin_key(session, settings) -> str | None:
         )
     )
     session.commit()
-    return plaintext
+    # An env provided key is already known to the operator; returning
+    # it would print it into platform logs at startup. Only a freshly
+    # generated key is returned, to be shown once.
+    return None if from_env else plaintext
 
 
 def find_key(session, plaintext: str):

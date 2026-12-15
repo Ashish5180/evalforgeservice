@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import datetime
 
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .dbmodels import JudgeQuota, KeyUsage
@@ -42,20 +44,48 @@ def judge_can_spend(session: Session, cap: int, needed: int = 1) -> bool:
     return judge_usage(session, cap)["remaining"] >= needed
 
 
-def record_judge_call(session: Session, cap: int) -> dict:
-    """Count one judge call against today. The increment is a single
-    atomic update, so concurrent workers never lose a count."""
+def _ensure_judge_row(session: Session, day: str, cap: int) -> None:
+    if session.get(JudgeQuota, day) is None:
+        session.add(JudgeQuota(day=day, calls=0, cap=cap))
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+
+
+def reserve_judge_call(session: Session, cap: int) -> bool:
+    """Reserve one judge call against today, atomically.
+
+    The conditional UPDATE is the cap: it only increments while the
+    count is below the cap, so concurrent callers can never push the
+    day past it, in this process or any other. Reserving before the
+    provider call means a failed call still counts, which is the
+    conservative direction for a cap that protects free quota.
+    Returns False when the cap is spent.
+    """
     day = today_utc()
-    row = session.get(JudgeQuota, day)
-    if row is None:
-        row = JudgeQuota(day=day, calls=0, cap=cap)
-        session.add(row)
-        session.flush()
-    row.cap = cap
-    row.calls = row.calls + 1
+    _ensure_judge_row(session, day, cap)
+    result = session.execute(
+        update(JudgeQuota)
+        .where(JudgeQuota.day == day, JudgeQuota.calls < cap)
+        .values(calls=JudgeQuota.calls + 1, cap=cap)
+    )
     session.commit()
-    return {"day": day, "calls": row.calls, "cap": cap,
-            "remaining": max(0, cap - row.calls)}
+    return result.rowcount == 1
+
+
+def record_judge_call(session: Session, cap: int) -> dict:
+    """Count one judge call against today with an atomic increment,
+    so concurrent workers never lose a count."""
+    day = today_utc()
+    _ensure_judge_row(session, day, cap)
+    session.execute(
+        update(JudgeQuota)
+        .where(JudgeQuota.day == day)
+        .values(calls=JudgeQuota.calls + 1, cap=cap)
+    )
+    session.commit()
+    return judge_usage(session, cap)
 
 
 def key_tasks_today(session: Session, key_id: int) -> int:
@@ -65,15 +95,50 @@ def key_tasks_today(session: Session, key_id: int) -> int:
 
 
 def reserve_key_tasks(session: Session, key_id: int, tasks: int) -> int:
-    """Book tasks against a key's day, and return the new total. The
-    caller checks the cap before calling this, so a booking never
-    pushes a key over its cap."""
+    """Book tasks against a key's day with an atomic increment, and
+    return the new total."""
     day = today_utc()
-    row = session.get(KeyUsage, (key_id, day))
-    if row is None:
-        row = KeyUsage(key_id=key_id, day=day, tasks_submitted=0)
-        session.add(row)
-        session.flush()
-    row.tasks_submitted = row.tasks_submitted + tasks
+    _ensure_key_usage_row(session, key_id, day)
+    session.execute(
+        update(KeyUsage)
+        .where(KeyUsage.key_id == key_id, KeyUsage.day == day)
+        .values(tasks_submitted=KeyUsage.tasks_submitted + tasks)
+    )
     session.commit()
-    return row.tasks_submitted
+    return key_tasks_today(session, key_id)
+
+
+def _ensure_key_usage_row(session: Session, key_id: int,
+                          day: str) -> None:
+    if session.get(KeyUsage, (key_id, day)) is None:
+        session.add(
+            KeyUsage(key_id=key_id, day=day, tasks_submitted=0)
+        )
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+
+
+def reserve_key_tasks_capped(session: Session, key_id: int, tasks: int,
+                             cap: int) -> bool:
+    """Book tasks only if they fit under the key's daily cap.
+
+    The conditional UPDATE is the enforcement: concurrent submissions
+    for one key cannot collectively pass a check and then overshoot,
+    because only the update that still fits increments. Returns
+    False, booking nothing, when the run does not fit.
+    """
+    day = today_utc()
+    _ensure_key_usage_row(session, key_id, day)
+    result = session.execute(
+        update(KeyUsage)
+        .where(
+            KeyUsage.key_id == key_id,
+            KeyUsage.day == day,
+            KeyUsage.tasks_submitted + tasks <= cap,
+        )
+        .values(tasks_submitted=KeyUsage.tasks_submitted + tasks)
+    )
+    session.commit()
+    return result.rowcount == 1

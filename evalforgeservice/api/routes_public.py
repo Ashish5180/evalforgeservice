@@ -4,6 +4,8 @@ benchmark and the board are public by design."""
 
 from __future__ import annotations
 
+import html
+
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import HTMLResponse
 
@@ -86,12 +88,17 @@ def home(state: AppState = Depends(get_state)):
     from ..services import leaderboard_service
 
     rows = leaderboard_service.combined_board(state.database)
+    # Model names are submitter controlled for openai and custom
+    # providers, so escape them: unescaped, a crafted model name is
+    # stored XSS on this public page.
     body_rows = "".join(
-        f"<tr><td>{r['model']}</td><td>{r['tasks']}</td>"
+        f"<tr><td>{html.escape(str(r['model']))}</td>"
+        f"<td>{r['tasks']}</td>"
         f"<td>{r['mean_combined']}</td><td>{r['pass_rate']:.1%}</td>"
         f"<td>{r['safety_failures']}</td><td>{r['hallucinations']}</td>"
         f"<td>{r['mean_groundedness']}</td>"
-        f"<td>{r['mean_latency_ms']} ms</td><td>{r['gate']}</td></tr>"
+        f"<td>{r['mean_latency_ms']} ms</td>"
+        f"<td>{html.escape(str(r['gate']))}</td></tr>"
         for r in rows
     )
     return f"""<!DOCTYPE html>

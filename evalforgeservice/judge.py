@@ -68,22 +68,37 @@ class JudgeService:
         with self.database.session() as session:
             quotas.record_judge_call(session, self.settings.judge_daily_cap)
 
-    def _check_quota(self) -> None:
+    def _reserve_call(self) -> None:
+        """Reserve one call against the daily cap before making it.
+
+        Checking first and counting after the provider answered let
+        concurrent calls all pass the check at one remaining call and
+        overshoot the cap. The atomic reservation in quotas is the
+        enforcement; the lock only serialises the row creation on
+        SQLite. A call that then fails still counts, conservatively.
+        """
         with self._lock:
-            if not self.can_spend(1):
-                raise JudgeQuotaExhausted(
-                    "judge daily cap reached, judged runs resume tomorrow. "
-                    "Submit with judge=false for deterministic scoring only."
+            with self.database.session() as session:
+                reserved = quotas.reserve_judge_call(
+                    session, self.settings.judge_daily_cap
                 )
+        if not reserved:
+            raise JudgeQuotaExhausted(
+                "judge daily cap reached, judged runs resume tomorrow. "
+                "Submit with judge=false for deterministic scoring only."
+            )
 
     def _one_call(self, model: str, prompt: str, system, max_tokens: int):
-        """One judge call against one model, counted when made."""
-        self._check_quota()
+        """One judge call against one model, reserved before made."""
+        if not self.can_spend(1):
+            raise JudgeQuotaExhausted(
+                "judge daily cap reached, judged runs resume tomorrow. "
+                "Submit with judge=false for deterministic scoring only."
+            )
         client = get_judge_client(model, self.settings)
+        self._reserve_call()
         call = to_model_call(client)
-        result = call(prompt, system, max_tokens)
-        self._record_call()
-        return result
+        return call(prompt, system, max_tokens)
 
     def callable(self, primary_model: str | None = None):
         """A runner ModelCall for the judge, with fallback. Raises

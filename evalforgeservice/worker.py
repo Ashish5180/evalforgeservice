@@ -157,6 +157,7 @@ class Worker:
             task_ids = list(run.task_ids or [])
             model = run.model
             provider = run.provider
+            base_url = run.base_url
             config = run.config
             judge_enabled = run.judge_enabled
             judge_model = run.judge_model
@@ -176,7 +177,7 @@ class Worker:
                 "no tasks found for this run, the suite may have changed",
             )
             return
-        key_ok = providers.validate_key(provider, api_key)
+        key_ok = providers.validate_key(provider, api_key, base_url)
         if key_ok is False:
             self._finish_failed(
                 run_id, job["id"],
@@ -184,7 +185,7 @@ class Worker:
             )
             return
         try:
-            client = providers.get_client(provider, model, api_key)
+            client = providers.get_client(provider, model, api_key, base_url)
         except providers.ModelError as exc:
             self._finish_failed(run_id, job["id"], str(exc))
             return

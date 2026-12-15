@@ -95,4 +95,5 @@ def test_ensure_admin_key_uses_env_key_when_set(tmp_path):
     database.create_tables()
     with database.session() as session:
         returned = ensure_admin_key(session, settings)
-        assert returned == "efsvc_env_admin_key_0123456789"
+        # Env key is never returned: returning it prints it to logs.
+        assert returned is None

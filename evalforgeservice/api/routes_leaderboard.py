@@ -9,6 +9,8 @@ public and need no key.
 
 from __future__ import annotations
 
+import html
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 
@@ -50,4 +52,5 @@ def leaderboard_model(model: str, state: AppState = Depends(get_state)):
 @router.get("/leaderboard.md", response_class=HTMLResponse)
 def leaderboard_markdown(state: AppState = Depends(get_state)):
     text = leaderboard_service.board_markdown(state.database, combined=True)
-    return HTMLResponse(f"<pre>{text}</pre>")
+    # Escaped: model names inside are submitter controlled.
+    return HTMLResponse(f"<pre>{html.escape(text)}</pre>")

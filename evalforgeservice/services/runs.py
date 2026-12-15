@@ -108,6 +108,10 @@ def submit_run(session: Session, settings: Settings, database: Database,
                 f"with judge=false for deterministic scoring only, or "
                 f"wait until tomorrow.",
             )
+    try:
+        providers.endpoint_for(payload.provider, payload.base_url)
+    except providers.ModelError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     key_check = providers.validate_key(
         payload.provider, payload.model_api_key, payload.base_url
     )
@@ -117,6 +121,16 @@ def submit_run(session: Session, settings: Settings, database: Database,
             detail="the provider rejected the model key. Check the key "
             "and the provider, then submit again.",
         )
+    if not quotas.reserve_key_tasks_capped(
+        session, key_row.id, len(tasks), key_row.daily_task_cap
+    ):
+        used_today = quotas.key_tasks_today(session, key_row.id)
+        raise HTTPException(
+            status_code=429,
+            detail=f"daily task cap reached for this key: {used_today} of "
+            f"{key_row.daily_task_cap} tasks already submitted today, "
+            f"this run needs {len(tasks)} more. Come back tomorrow.",
+        )
     run_id = uuid.uuid4().hex[:12]
     now = time.time()
     run = Run(
@@ -124,6 +138,7 @@ def submit_run(session: Session, settings: Settings, database: Database,
         name=payload.name or f"{payload.model} run",
         model=payload.model,
         provider=payload.provider,
+        base_url=payload.base_url,
         suites=sorted({t.suite for t in tasks}),
         suite_version=suite_version(tasks),
         task_ids=[t.id for t in tasks],
@@ -145,7 +160,6 @@ def submit_run(session: Session, settings: Settings, database: Database,
         )
     )
     session.commit()
-    quotas.reserve_key_tasks(session, key_row.id, len(tasks))
     store = get_store(database)
     store.audit(
         run_id, "run_submitted",
