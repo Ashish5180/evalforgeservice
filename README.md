@@ -1,5 +1,11 @@
 # evalforgeservice
 
+[![CI](https://github.com/Sharif899/evalforgeservice/actions/workflows/ci.yml/badge.svg)](https://github.com/Sharif899/evalforgeservice/actions/workflows/ci.yml)
+
+Live: https://evalforgeservice.onrender.com
+
+Tests: 137 passed, 1 skipped.
+
 A hosted LLM evaluation service. It turns the evalforge harness
 into a live public service: anyone with an API key can submit a
 model for evaluation against 180 versioned tasks, the service runs
@@ -328,7 +334,7 @@ a file, and never prints it.
 
 ## Done when
 
-- `pytest tests/ -q` is green, 123 tests, 1 skipped live smoke
+- `pytest tests/ -q` is green, 137 tests passed, 1 skipped live smoke
 - the service starts, `GET /health` returns ok, `GET /suites`
   reports 180 tasks
 - a live 3 task run finishes, every result carries a judge score,
@@ -356,3 +362,7 @@ build report, not here, so it never goes stale.
   the operator's problem.
 - The in process worker is one process. For real load, run the
   standalone worker with `scripts/run_worker.py` and scale that.
+
+## Licence
+
+MIT. See LICENSE.
