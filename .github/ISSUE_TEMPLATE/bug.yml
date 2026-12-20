@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible problem
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happened, in plain language?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Give the smallest steps that reproduce the problem. Redact every secret.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs, test output, endpoint and status code where safe to share.
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, operating system and commit or release.

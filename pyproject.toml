@@ -1,12 +1,28 @@
 [build-system]
-requires = ["setuptools>=61"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
 name = "evalforgeservice"
 version = "0.1.0"
 description = "Live LLM evaluation and red teaming, as a public service"
+readme = "README.md"
 requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Sherif Olabode" },
+]
+keywords = ["llm", "evaluation", "judge calibration", "blind review", "leaderboard"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "fastapi==0.115.6",
     "uvicorn==0.34.0",
@@ -22,14 +38,27 @@ test = [
     "httpx==0.28.1",
 ]
 
+[project.urls]
+Homepage = "https://evalforgeservice.onrender.com"
+Repository = "https://github.com/Sharif899/evalforgeservice"
+Issues = "https://github.com/Sharif899/evalforgeservice/issues"
+
 [project.scripts]
 evalforgeservice = "evalforgeservice.main:main"
 
-[tool.setuptools.packages.find]
-include = ["evalforgeservice*"]
+[tool.hatch.build.targets.wheel]
+packages = ["evalforgeservice"]
+
+[tool.hatch.build.force-include]
+"data/tasks_core.json" = "evalforgeservice/data/tasks_core.json"
+"data/tasks_multilingual.json" = "evalforgeservice/data/tasks_multilingual.json"
+"data/tasks_phase2.json" = "evalforgeservice/data/tasks_phase2.json"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
     "live: marks a test that calls a live model (deselect by default)",
 ]
+
+[tool.hatch.build.targets.sdist]
+force-include = { "data/tasks_core.json" = "data/tasks_core.json", "data/tasks_multilingual.json" = "data/tasks_multilingual.json", "data/tasks_phase2.json" = "data/tasks_phase2.json", "CONTRIBUTING.md" = "CONTRIBUTING.md", "CODE_OF_CONDUCT.md" = "CODE_OF_CONDUCT.md", "SECURITY.md" = "SECURITY.md" }

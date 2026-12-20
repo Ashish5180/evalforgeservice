@@ -4,7 +4,7 @@
 
 Live: https://evalforgeservice.onrender.com
 
-Tests: 137 passed, 1 skipped.
+Tests: 139 passed, 1 skipped.
 
 A hosted LLM evaluation service. It turns the evalforge harness
 into a live public service: anyone with an API key can submit a
@@ -334,7 +334,7 @@ a file, and never prints it.
 
 ## Done when
 
-- `pytest tests/ -q` is green, 137 tests passed, 1 skipped live smoke
+- `pytest tests/ -q` is green, 139 tests passed, 1 skipped live smoke
 - the service starts, `GET /health` returns ok, `GET /suites`
   reports 180 tasks
 - a live 3 task run finishes, every result carries a judge score,
@@ -362,6 +362,20 @@ build report, not here, so it never goes stale.
   the operator's problem.
 - The in process worker is one process. For real load, run the
   standalone worker with `scripts/run_worker.py` and scale that.
+
+## Examples
+
+The `examples` folder includes a public leaderboard reader that
+needs no key and a small run submission example that uses your
+own keys. See `examples/README.md`.
+
+## Contributing
+
+Contributions are welcome where they are real, tested and honest
+about limits. Start with an issue labelled `good first issue` or
+`help wanted`, then read `CONTRIBUTING.md` for setup, test and
+pull request standards. Please follow `CODE_OF_CONDUCT.md` and
+report vulnerabilities privately under `SECURITY.md`.
 
 ## Licence
 

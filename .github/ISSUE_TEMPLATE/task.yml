@@ -1,0 +1,31 @@
+name: Evaluation task proposal
+description: Propose an original evaluation task or suite improvement
+title: "Task: "
+labels: ["evaluation", "help wanted"]
+body:
+  - type: input
+    id: suite
+    attributes:
+      label: Suite and language
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference or scoring rule
+      description: Explain how a reviewer can audit the score.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and licence
+      description: Confirm the task is original or cite a reusable public source.
+    validations:
+      required: true

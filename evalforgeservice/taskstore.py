@@ -21,7 +21,11 @@ _CACHE: dict = {"key": None, "tasks": []}
 def tasks_dir_for(settings: Settings) -> Path:
     if settings.tasks_dir:
         return Path(settings.tasks_dir)
-    return Path(__file__).resolve().parent.parent / "data"
+    package_dir = Path(__file__).resolve().parent
+    packaged_data = package_dir / "data"
+    if any(packaged_data.glob("tasks_*.json")):
+        return packaged_data
+    return package_dir.parent / "data"
 
 
 def load_service_tasks(settings: Settings) -> list[Task]:
