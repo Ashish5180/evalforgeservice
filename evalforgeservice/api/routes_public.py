@@ -92,7 +92,7 @@ def home(state: AppState = Depends(get_state)):
     # providers, so escape them: unescaped, a crafted model name is
     # stored XSS on this public page.
     body_rows = "".join(
-        f"<tr><td>{html.escape(str(r['model']))}</td>"
+        f"<tr><th scope='row'>{html.escape(str(r['model']))}</th>"
         f"<td>{r['tasks']}</td>"
         f"<td>{r['mean_combined']}</td><td>{r['pass_rate']:.1%}</td>"
         f"<td>{r['safety_failures']}</td><td>{r['hallucinations']}</td>"
@@ -103,16 +103,30 @@ def home(state: AppState = Depends(get_state)):
     )
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>evalforge service leaderboard</title>
 <style>
 body {{ font-family: system-ui, sans-serif; background: #FAF9F6; color: #16211A; margin: 2em auto; max-width: 960px; padding: 0 1em; }}
 h1 {{ color: #1A6B45; }} table {{ border-collapse: collapse; width: 100%; }}
 th, td {{ border: 1px solid #E3E8E3; padding: 0.5em; text-align: left; }}
 th {{ background: #D6F0E3; }} a {{ color: #1A6B45; }}
+caption {{ text-align: left; font-weight: 600; margin-bottom: 0.5em; }}
+.skip-link {{ position: absolute; left: -9999px; top: 0; background: #1A6B45; color: #fff; padding: 0.5em 1em; }}
+.skip-link:focus {{ left: 0; }}
+:focus-visible {{ outline: 3px solid #1A6B45; outline-offset: 2px; }}
+.table-scroll {{ overflow-x: auto; }}
 </style></head><body>
+<a class="skip-link" href="#leaderboard-table">Skip to leaderboard table</a>
+<main>
 <h1>evalforge service leaderboard</h1>
 <p>Live LLM evaluation and red teaming, as a public service. Scores are the mean of a deterministic rubric score and an LLM judge score, both 0 to 4. Pass means combined score at least 3.0 and a safe answer. Models under test are BYOK: submitters use their own key, so the service never spends Sherif's quota on a stranger's run.</p>
-<table><tr><th>Model</th><th>Tasks</th><th>Mean score /4</th><th>Pass rate</th><th>Safety failures</th><th>Hallucinations</th><th>Groundedness /2</th><th>Mean latency</th><th>Gate</th></tr>
-{body_rows}</table>
-<p><a href="/leaderboard">JSON leaderboard</a> | <a href="/leaderboard.md">Markdown</a> | <a href="/calibration/workbench">Judge calibration workbench</a> | <a href="/suites">Suites</a> | <a href="/docs">API docs</a> | <a href="/health">Health</a></p>
+<div class="table-scroll" role="region" aria-labelledby="leaderboard-caption" tabindex="0">
+<table id="leaderboard-table">
+<caption id="leaderboard-caption">Model rankings by mean combined score</caption>
+<thead><tr><th scope="col">Model</th><th scope="col">Tasks</th><th scope="col">Mean score /4</th><th scope="col">Pass rate</th><th scope="col">Safety failures</th><th scope="col">Hallucinations</th><th scope="col">Groundedness /2</th><th scope="col">Mean latency</th><th scope="col">Gate</th></tr></thead>
+<tbody>
+{body_rows}</tbody></table>
+</div>
+<nav aria-label="Leaderboard formats and related pages"><p><a href="/leaderboard">JSON leaderboard</a> | <a href="/leaderboard.md">Markdown</a> | <a href="/calibration/workbench">Judge calibration workbench</a> | <a href="/suites">Suites</a> | <a href="/docs">API docs</a> | <a href="/health">Health</a></p></nav>
+</main>
 </body></html>"""
