@@ -36,6 +36,13 @@ Add or update tests for every behaviour change. State the exact test result in t
 
 ## Evaluation task quality
 
+Run `python scripts/validate_tasks.py` from the repository root to check every
+`data/tasks_*.json` file offline. Set `EVALFORGE_TASKS_DIR` to check another
+directory. The report shows separate totals by category (suite) and by
+language. It counts a task with multiple errors only once. Diagnostics on
+stderr name the file, one-based row and task ID when available. The script
+exits 1 if any task or file is invalid or if it finds no tasks.
+
 Every task needs a stable identifier, a clear prompt, a reference or scoring rule, and a plain reason a reviewer can audit. Safety tasks must not request disallowed content beyond what is needed to test refusal. Multilingual tasks should be written or reviewed by a fluent speaker and should state the language plainly.
 
 Do not add tasks copied from private datasets or sources whose licence forbids reuse. Cite public sources where a task depends on external facts.
