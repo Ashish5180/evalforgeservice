@@ -380,3 +380,14 @@ report vulnerabilities privately under `SECURITY.md`.
 ## Licence
 
 MIT. See LICENSE.
+
+## Star And Contribute
+
+evalforgeservice is open source LLM evaluation with versioned tasks, rubric scoring, blind review and calibration, with 185 tests passing and merged external contributors. If it helps your evaluation work, star the repo so other evaluators can find it.
+
+New contributors can start with a scoped issue labelled `good first issue`. Comment on the issue first so work is not duplicated.
+
+## Paid Evaluation Help
+
+I offer paid AI evaluation audits with a fixed scope and a written report. Contact sherifolabode@gmail.com with your model feature, current scoring method and timeline.
+
