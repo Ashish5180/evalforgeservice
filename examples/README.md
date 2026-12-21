@@ -24,3 +24,7 @@ python examples/submit_run.py
 ```
 
 Never commit a real key or paste one into an issue or pull request.
+
+## Blind human review
+
+[Grade one answer](blind_review.md) with a keyless local fixture or an existing service run.
