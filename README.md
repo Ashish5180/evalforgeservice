@@ -4,7 +4,7 @@
 
 Live: https://evalforgeservice.onrender.com
 
-Tests: 139 passed, 1 skipped.
+Tests: 193 passed, 1 skipped.
 
 A hosted LLM evaluation service. It turns the evalforge harness
 into a live public service: anyone with an API key can submit a
@@ -345,7 +345,7 @@ a file, and never prints it.
 
 ## Done when
 
-- `pytest tests/ -q` is green, 139 tests passed, 1 skipped live smoke
+- `pytest tests/ -q` is green, 193 tests passed, 1 skipped live smoke
 - the service starts, `GET /health` returns ok, `GET /suites`
   reports 185 tasks
 - a live 3 task run finishes, every result carries a judge score,
